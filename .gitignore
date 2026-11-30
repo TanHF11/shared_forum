@@ -1,0 +1,45 @@
+# 只上传根目录 README.md，其他 Markdown 文档不进入仓库
+*.md
+!/README.md
+
+# Java / Maven
+backend/target/
+**/target/
+*.class
+*.jar
+!**/maven-wrapper.jar
+*.log
+logs/
+
+# 上传文件
+backend/uploads/
+uploads/
+
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
+**/node_modules/
+**/dist/
+.vite/
+
+# IDE / OS
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+.DS_Store
+Thumbs.db
+
+# 环境变量与本地配置
+.env
+.env.*
+!.env.example
+application-local.yml
+
+# 临时文件
+*.tmp
+*.bak

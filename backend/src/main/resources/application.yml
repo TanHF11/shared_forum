@@ -1,0 +1,63 @@
+server:
+  port: 8080
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+
+spring:
+  application:
+    name: shared-forum
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: "jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:shared_forum}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true"
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:123456}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      # 骨架阶段允许在数据库未启动时也能启动项目并访问示例接口；
+      # 接入真实业务、依赖数据库后可删除此项。
+      initialization-fail-timeout: -1
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+  mapper-locations: classpath*:/mapper/**/*.xml
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+
+app:
+  cors:
+    # 局域网开发默认允许所有来源；生产环境请改为具体域名。
+    # 多个来源用英文逗号分隔，例如 https://forum.example.com,https://admin.example.com
+    allowed-origin-patterns: ${CORS_ALLOWED_ORIGIN_PATTERNS:*}
+  upload:
+    # 上传文件保存目录，可通过 UPLOAD_DIR 环境变量覆盖
+    dir: ${UPLOAD_DIR:./uploads}
+  jwt:
+    # 生产环境必须通过 JWT_SECRET 覆盖，长度至少 32 字节
+    secret: ${JWT_SECRET:shared-forum-jwt-secret-key-please-change-in-production-2026}
+    # 有效期（秒），默认 24 小时
+    expiration-seconds: ${JWT_EXPIRATION_SECONDS:86400}
+
+logging:
+  level:
+    com.sharedforum: debug
