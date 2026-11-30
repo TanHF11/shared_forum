@@ -305,6 +305,8 @@ public class PostService {
             noticeService.send(post.getUserId(), 2, "帖子审核通过",
                     "你的帖子《" + post.getTitle() + "》已审核通过", post.getId());
         } else {
+            // 驳回扣减信用计数；计数最低为 0，避免 UNSIGNED 字段下溢。
+            decrementApprovedPostCount(post.getUserId());
             noticeService.send(post.getUserId(), 2, "帖子审核驳回",
                     "你的帖子《" + post.getTitle() + "》被驳回：" + reason.trim(), post.getId());
         }
@@ -334,9 +336,13 @@ public class PostService {
             return;
         }
         if (post.getStatus() == 1 && status == 3) {
+            // 已发布帖子被下架：扣减信用计数，后续发帖重新进入人工审核。
             adjustBoardPostCount(post.getBoardId(), -1);
+            decrementApprovedPostCount(post.getUserId());
         } else if (post.getStatus() == 3 && status == 1) {
+            // 恢复上架：重新计入信用计数。
             adjustBoardPostCount(post.getBoardId(), 1);
+            incrementApprovedPostCount(post.getUserId());
         }
         post.setStatus(status);
         postMapper.updateById(post);
@@ -395,8 +401,10 @@ public class PostService {
     }
 
     private void softDelete(Post post) {
+        // 只对“已发布、已计入信用”的帖子扣减，避免待审/已驳回/已下架帖子重复扣分。
         if (post.getStatus() == 1) {
             adjustBoardPostCount(post.getBoardId(), -1);
+            decrementApprovedPostCount(post.getUserId());
         }
         post.setStatus(4);
         postMapper.updateById(post);
@@ -412,6 +420,12 @@ public class PostService {
         userMapper.update(null, Wrappers.<User>lambdaUpdate()
                 .eq(User::getId, userId)
                 .setSql("approved_post_count = approved_post_count + 1"));
+    }
+
+    private void decrementApprovedPostCount(Long userId) {
+        userMapper.update(null, Wrappers.<User>lambdaUpdate()
+                .eq(User::getId, userId)
+                .setSql("approved_post_count = IF(approved_post_count > 0, approved_post_count - 1, 0)"));
     }
 
     private void adjustBoardPostCount(Long boardId, int delta) {
