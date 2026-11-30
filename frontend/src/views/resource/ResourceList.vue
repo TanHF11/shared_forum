@@ -68,7 +68,11 @@
         </el-table-column>
         <el-table-column prop="createTime" label="发布时间" width="170" align="center" />
         <template #empty>
-          <el-empty description="暂无资源" />
+          <el-empty description="暂无已审核通过的资源">
+            <el-button v-if="auth.user?.role === 1" type="primary" @click="router.push('/admin')">
+              去后台审核资源
+            </el-button>
+          </el-empty>
         </template>
       </el-table>
 
@@ -92,6 +96,7 @@
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import auth from '@/stores/auth'
 import {
   fetchResourcePage,
   resolveResourceFileUrl,

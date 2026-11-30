@@ -2,6 +2,11 @@
 *.md
 !/README.md
 
+# 本地论文、报告等文档不进入仓库
+*.doc
+*.docx
+*.pdf
+
 # Java / Maven
 backend/target/
 **/target/

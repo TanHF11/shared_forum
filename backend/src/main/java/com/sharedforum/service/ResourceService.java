@@ -29,6 +29,12 @@ public interface ResourceService extends IService<Resource> {
     PageResult<Resource> pageQuery(int page, int size, String keyword, Long categoryId);
 
     /**
+     * 管理端分页查询资源，可按审核状态筛选。
+     */
+    PageResult<Resource> adminPageQuery(int page, int size, String keyword,
+                                        Long categoryId, Integer auditStatus);
+
+    /**
      * 审核资源。
      *
      * @param id     资源ID

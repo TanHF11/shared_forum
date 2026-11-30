@@ -79,3 +79,11 @@ export async function uploadResourceFile(file) {
     headers: { 'Content-Type': 'multipart/form-data' }
   }))
 }
+
+export async function adminFetchResourcePage(params) {
+  return unwrap(await request.get('/admin/resources', { params }))
+}
+
+export async function adminAuditResource(id, status) {
+  return unwrap(await request.put(`/admin/resources/${id}/audit`, { status }))
+}

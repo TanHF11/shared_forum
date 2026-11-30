@@ -56,6 +56,26 @@ public class ResourceServiceImpl extends ServiceImpl<ResourceMapper, Resource> i
     }
 
     @Override
+    public PageResult<Resource> adminPageQuery(int page, int size, String keyword,
+                                               Long categoryId, Integer auditStatus) {
+        int current = Math.max(page, 1);
+        int pageSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
+
+        LambdaQueryWrapper<Resource> wrapper = Wrappers.lambdaQuery();
+        if (StringUtils.hasText(keyword)) {
+            wrapper.like(Resource::getTitle, keyword.trim());
+        }
+        if (categoryId != null) {
+            wrapper.eq(Resource::getCategoryId, categoryId);
+        }
+        if (auditStatus != null) {
+            wrapper.eq(Resource::getAuditStatus, auditStatus);
+        }
+        wrapper.orderByDesc(Resource::getCreateTime);
+        return PageResult.of(page(new Page<>(current, pageSize), wrapper));
+    }
+
+    @Override
     public void audit(Long id, Integer status) {
         if (id == null) {
             throw new BusinessException(ResultCode.BAD_REQUEST, "资源ID不能为空");

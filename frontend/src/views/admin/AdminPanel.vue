@@ -107,6 +107,55 @@
                          @current-change="loadPosts" />
         </el-tab-pane>
 
+        <el-tab-pane label="资源审核" name="resources">
+          <div class="filter-row">
+            <el-input v-model="resourceQuery.keyword" placeholder="资源标题" clearable style="width: 220px" />
+            <el-select v-model="resourceQuery.auditStatus" placeholder="审核状态" clearable style="width: 130px">
+              <el-option label="待审核" :value="0" />
+              <el-option label="已通过" :value="1" />
+              <el-option label="已拒绝" :value="2" />
+            </el-select>
+            <el-button type="primary" @click="loadResources">查询</el-button>
+            <el-button type="success" plain @click="approveAllPending">全部通过待审核</el-button>
+          </div>
+          <el-table :data="resources" border>
+            <el-table-column prop="id" label="ID" width="70" />
+            <el-table-column prop="title" label="标题" min-width="220" show-overflow-tooltip />
+            <el-table-column label="分类" width="110">
+              <template #default="{ row }">{{ categoryLabel(row.categoryId) }}</template>
+            </el-table-column>
+            <el-table-column prop="userId" label="发布者ID" width="90" />
+            <el-table-column label="文件" width="80">
+              <template #default="{ row }">
+                <el-link v-if="row.fileUrl" type="primary" :href="resolveResourceFileUrl(row.fileUrl)"
+                         target="_blank" rel="noopener noreferrer">下载</el-link>
+                <span v-else>-</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="审核状态" width="100">
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.auditStatus === 1 ? 'success' : row.auditStatus === 2 ? 'danger' : 'warning'">
+                  {{ row.auditStatus === 1 ? '已通过' : row.auditStatus === 2 ? '已拒绝' : '待审核' }}
+                </el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column prop="createTime" label="发布时间" width="170" />
+            <el-table-column label="操作" width="220">
+              <template #default="{ row }">
+                <el-button v-if="row.auditStatus !== 1" size="small" type="success"
+                           @click="auditResource(row, 1)">通过</el-button>
+                <el-button v-if="row.auditStatus !== 2" size="small" type="danger"
+                           @click="auditResource(row, 2)">拒绝</el-button>
+                <el-button v-if="row.auditStatus === 1" size="small"
+                           @click="auditResource(row, 0)">设为待审</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <el-pagination v-model:current-page="resourceQuery.page" :page-size="resourceQuery.size"
+                         :total="resourceTotal" layout="prev, pager, next" background class="pager"
+                         @current-change="loadResources" />
+        </el-tab-pane>
+
         <el-tab-pane label="板块管理" name="boards">
           <div class="filter-row">
             <el-button type="primary" @click="openBoardDialog()">新增板块</el-button>
@@ -366,6 +415,9 @@ import { adminListMessages, adminReplyMessage, adminDeleteMessage } from '@/api/
 import {
   adminListAnnouncements, adminCreateAnnouncement, adminUpdateAnnouncement, adminDeleteAnnouncement
 } from '@/api/announcement'
+import {
+  adminFetchResourcePage, adminAuditResource, resolveResourceFileUrl, RESOURCE_CATEGORIES
+} from '@/api/resource'
 
 const router = useRouter()
 const active = ref('dashboard')
@@ -379,6 +431,10 @@ const userQuery = reactive({ page: 1, size: 10, username: '', studentNo: '', sta
 const posts = ref([])
 const postTotal = ref(0)
 const postQuery = reactive({ page: 1, size: 10, keyword: '', status: null, boardId: null })
+
+const resources = ref([])
+const resourceTotal = ref(0)
+const resourceQuery = reactive({ page: 1, size: 10, keyword: '', auditStatus: null })
 
 const boards = ref([])
 const boardDialog = ref(false)
@@ -406,6 +462,7 @@ async function onTab(name) {
   if (name === 'dashboard') dashboard.value = await getDashboard()
   if (name === 'users') await loadUsers()
   if (name === 'posts') await loadPosts()
+  if (name === 'resources') await loadResources()
   if (name === 'boards') boards.value = await adminListBoards()
   if (name === 'reports') reports.value = (await listReports({ page: 1, size: 50 })).records || []
   if (name === 'comments') comments.value = (await adminListComments({ page: 1, size: 50 })).records || []
@@ -490,6 +547,37 @@ async function removePost(row) {
 
 function openPost(id) {
   router.push(`/post/${id}`)
+}
+
+async function loadResources() {
+  const data = await adminFetchResourcePage(resourceQuery)
+  resources.value = data.records || []
+  resourceTotal.value = Number(data.total || 0)
+}
+
+async function auditResource(row, status) {
+  await adminAuditResource(row.id, status)
+  ElMessage.success(status === 1 ? '资源已通过' : status === 2 ? '资源已拒绝' : '资源已设为待审')
+  await loadResources()
+}
+
+async function approveAllPending() {
+  const data = await adminFetchResourcePage({ page: 1, size: 50, auditStatus: 0 })
+  const list = data.records || []
+  if (!list.length) {
+    ElMessage.info('没有待审核资源')
+    return
+  }
+  await ElMessageBox.confirm(`确定通过 ${list.length} 条待审核资源吗？`, '提示', { type: 'warning' })
+  for (const row of list) {
+    await adminAuditResource(row.id, 1)
+  }
+  ElMessage.success(`已通过 ${list.length} 条资源`)
+  await loadResources()
+}
+
+function categoryLabel(id) {
+  return RESOURCE_CATEGORIES.find((item) => item.value === id)?.label || '未分类'
 }
 
 function openBoardDialog(row) {
