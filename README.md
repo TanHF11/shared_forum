@@ -44,6 +44,7 @@ shared_forum/
 │   ├── src/api/                     接口封装
 │   ├── src/router/                  路由与权限守卫
 │   ├── src/stores/                  登录状态
+│   ├── src/styles/index.scss        全局视觉系统与 Element Plus 主题
 │   ├── src/utils/request.js         Axios 封装
 │   └── src/views/                   页面
 │
@@ -252,6 +253,15 @@ GET  /api/admin/export/users|posts
 | `/messages` | 留言板 |
 | `/resource`、`/resource/publish` | 资源中心、发布资源 |
 | `/admin` | 后台管理 |
+
+## UI 设计
+
+- 前台采用顶部导航 + 内容区 + 页脚布局。
+- 后台采用独立侧边栏 + 顶部栏 + 内容区布局，通过 `/admin?tab=users` 等查询参数切换模块。
+- 主色：科技蓝 `#409EFF`；辅助色：护眼绿 `#67C23A`。
+- 页面背景：浅灰 `#F5F7FA`；卡片：白色、16px 圆角、柔和阴影、悬浮抬升。
+- 全局字体、间距、Element Plus 组件主题统一在 `frontend/src/styles/index.scss` 中维护。
+- 后台侧边栏包含数据概览、用户、帖子、资源审核、板块、举报、回帖、附件、留言、公告、参数、日志、密码申请。
 
 ## 已验证内容
 

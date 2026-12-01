@@ -2,7 +2,7 @@
   <div class="admin-page">
     <el-card shadow="never">
       <template #header><b>后台管理</b></template>
-      <el-tabs v-model="active" @tab-change="onTab">
+      <el-tabs v-model="active" @tab-change="handleTabChange">
         <el-tab-pane label="数据概览" name="dashboard">
           <div class="stat-grid" v-if="dashboard">
             <el-card shadow="never"><div class="stat-label">用户数</div><div class="stat-value">{{ dashboard.userCount }}</div></el-card>
@@ -395,8 +395,8 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   getDashboard, listUsers, updateUserStatus, resetUserPassword, updateUserRole, deleteUser,
@@ -420,7 +420,8 @@ import {
 } from '@/api/resource'
 
 const router = useRouter()
-const active = ref('dashboard')
+const route = useRoute()
+const active = ref(typeof route.query.tab === 'string' && route.query.tab ? route.query.tab : 'dashboard')
 const loaded = new Set()
 
 const dashboard = ref(null)
@@ -455,6 +456,21 @@ const logs = ref([])
 const resetRequests = ref([])
 const tempPassword = ref('')
 const tempPasswordVisible = ref(false)
+
+function handleTabChange(name) {
+  router.replace({ path: '/admin', query: { ...route.query, tab: name } })
+  onTab(name)
+}
+
+watch(
+  () => route.query.tab,
+  (tab) => {
+    if (typeof tab === 'string' && tab && tab !== active.value) {
+      active.value = tab
+      onTab(tab)
+    }
+  }
+)
 
 async function onTab(name) {
   if (loaded.has(name)) return
@@ -709,7 +725,11 @@ async function exportCsv(type) {
 }
 
 onMounted(async () => {
-  dashboard.value = await getDashboard()
+  if (active.value === 'dashboard') {
+    dashboard.value = await getDashboard()
+  } else {
+    await onTab(active.value)
+  }
 })
 </script>
 
