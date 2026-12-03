@@ -336,9 +336,9 @@ public class PostService {
             return;
         }
         if (post.getStatus() == 1 && status == 3) {
-            // 已发布帖子被下架：扣减信用计数，后续发帖重新进入人工审核。
+            // 已发布帖子因违规被下架：清空审核信用，后续发帖重新按新用户规则审核。
             adjustBoardPostCount(post.getBoardId(), -1);
-            decrementApprovedPostCount(post.getUserId());
+            resetApprovedPostCount(post.getUserId());
         } else if (post.getStatus() == 3 && status == 1) {
             // 恢复上架：重新计入信用计数。
             adjustBoardPostCount(post.getBoardId(), 1);
@@ -426,6 +426,15 @@ public class PostService {
         userMapper.update(null, Wrappers.<User>lambdaUpdate()
                 .eq(User::getId, userId)
                 .setSql("approved_post_count = IF(approved_post_count > 0, approved_post_count - 1, 0)"));
+    }
+
+    /**
+     * 违规下架后清空审核信用，使后续发帖重新进入“新用户 N 次审核”流程。
+     */
+    private void resetApprovedPostCount(Long userId) {
+        userMapper.update(null, Wrappers.<User>lambdaUpdate()
+                .eq(User::getId, userId)
+                .set(User::getApprovedPostCount, 0));
     }
 
     private void adjustBoardPostCount(Long boardId, int delta) {
