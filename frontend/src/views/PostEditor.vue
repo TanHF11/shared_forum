@@ -26,7 +26,7 @@
         <el-form-item label="附件">
           <el-upload v-model:file-list="fileList" action="#" multiple :auto-upload="false" :limit="5"
                      :on-exceed="() => ElMessage.warning('最多5个附件')">
-            <el-button type="primary" plain>选择文件</el-button>
+            <el-button type="primary" plain style="color:#fffff0;">选择文件</el-button>
             <template #tip>
               <div class="el-upload__tip">单文件 ≤ 20MB，保存帖子后自动上传</div>
             </template>
@@ -105,7 +105,12 @@ async function submit() {
         await uploadAttachment(targetId, item.raw)
       }
     }
-    ElMessage.success(isEdit.value ? '保存成功' : '发布成功')
+    const pending = saved.needAudit === true || saved.status === 0
+    if (pending) {
+      ElMessage.warning(isEdit.value ? '保存成功，等待管理员审核' : '发布成功，等待管理员审核')
+    } else {
+      ElMessage.success(isEdit.value ? '保存成功' : '发布成功')
+    }
     router.replace(`/post/${targetId}`)
   } finally {
     submitting.value = false

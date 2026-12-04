@@ -18,6 +18,11 @@
         </div>
       </div>
 
+      <el-alert v-if="isAuthor && post.status === 0" class="audit-tip" type="warning" :closable="false" show-icon
+                title="帖子正在等待管理员审核，审核通过后会公开展示。" />
+      <el-alert v-if="isAuthor && post.status === 3" class="audit-tip" type="error" :closable="false" show-icon
+                title="帖子已下架。如因违规下架，审核信用已清零，后续发帖需要重新审核。" />
+
       <div v-if="post.status === 0 && auth.user?.role === 1" class="audit-bar">
         <span>该帖子待审核：</span>
         <el-button type="success" size="small" @click="audit('APPROVE')">通过</el-button>
@@ -43,7 +48,7 @@
 
       <div v-if="canManage" class="upload-row">
         <el-upload action="#" :show-file-list="false" :http-request="uploadFile" :limit="5">
-          <el-button type="primary" plain>上传附件</el-button>
+          <el-button type="primary" plain style="color: #ffffff;">上传附件</el-button>
         </el-upload>
         <span class="tip">单文件 ≤ 20MB，单帖最多 5 个</span>
       </div>
@@ -172,6 +177,10 @@ const reportForm = reactive({ reason: 1, detail: '' })
 const canManage = computed(() => {
   if (!post.value || !auth.user) return false
   return auth.user.role === 1 || auth.user.id === post.value.author?.id
+})
+
+const isAuthor = computed(() => {
+  return !!(post.value && auth.user && auth.user.id === post.value.author?.id)
 })
 
 function canDeleteComment(comment) {
@@ -356,6 +365,7 @@ onMounted(async () => {
 .post-header h1 { margin: 0 0 12px; font-size: 24px; }
 .meta { display: flex; gap: 12px; align-items: center; color: #909399; font-size: 13px; flex-wrap: wrap; }
 .audit-bar { margin-top: 16px; padding: 10px 14px; background: #fdf6ec; border-radius: 6px; display: flex; align-items: center; gap: 8px; }
+.audit-tip { margin-top: 16px; }
 .tags { display: flex; gap: 8px; margin: 16px 0; }
 .content { white-space: pre-wrap; line-height: 1.8; color: #303133; font-family: inherit; margin: 16px 0; }
 .attachments { border-top: 1px solid #ebeef5; padding-top: 16px; }

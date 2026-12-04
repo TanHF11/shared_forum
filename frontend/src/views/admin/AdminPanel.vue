@@ -116,7 +116,7 @@
               <el-option label="已拒绝" :value="2" />
             </el-select>
             <el-button type="primary" @click="loadResources">查询</el-button>
-            <el-button type="success" plain @click="approveAllPending">全部通过待审核</el-button>
+            <el-button type="success" plain @click="approveAllPending" style="color:#fffff0;">全部通过待审核</el-button>
           </div>
           <el-table :data="resources" border>
             <el-table-column prop="id" label="ID" width="70" />
@@ -297,8 +297,9 @@
             <el-form-item label="启用发帖审核">
               <el-switch v-model="settings.postAuditEnabled" />
             </el-form-item>
-            <el-form-item label="新人审核阈值">
+            <el-form-item label="审核信用阈值">
               <el-input-number v-model="settings.postAuditThreshold" :min="0" :max="100" />
+              <div class="form-tip">普通用户审核信用低于该值时发帖需审核；帖子因违规下架后信用清零，后续发帖重新审核。</div>
             </el-form-item>
             <el-form-item>
               <el-button type="primary" @click="saveSettings">保存设置</el-button>
@@ -366,6 +367,9 @@
           </el-select>
         </el-form-item>
         <el-form-item label="处理说明"><el-input v-model="reportForm.remark" type="textarea" :rows="3" /></el-form-item>
+        <div v-if="reportForm.action === 'DELETE_CONTENT'" class="form-tip" style="margin-left: 90px;">
+          若举报对象是已发布帖子，将下架帖子并清零作者审核信用。
+        </div>
         <el-form-item v-if="reportForm.action === 'BAN'" label="封禁天数">
           <el-input-number v-model="reportForm.banDays" :min="0" />
         </el-form-item>
@@ -550,7 +554,25 @@ async function toggleEssence(row) {
 }
 
 async function changePostStatus(row, status) {
+  try {
+    if (status === 3) {
+      await ElMessageBox.confirm(
+        '下架后该用户的审核信用将清零，后续发帖需要重新审核。确定下架这篇帖子吗？',
+        '下架确认',
+        { type: 'warning' }
+      )
+    } else if (status === 1) {
+      await ElMessageBox.confirm(
+        '确定恢复这篇帖子吗？恢复后审核信用计数加 1。',
+        '恢复确认',
+        { type: 'warning' }
+      )
+    }
+  } catch {
+    return
+  }
   await adminPostStatus(row.id, status)
+  ElMessage.success(status === 3 ? '已下架，用户审核信用已清零' : '已恢复')
   await loadPosts()
 }
 
@@ -744,5 +766,6 @@ onMounted(async () => {
 .filter-row { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
 .pager { margin-top: 16px; justify-content: flex-end; }
 .settings-form { max-width: 640px; }
+.form-tip { width: 100%; color: #909399; font-size: 12px; line-height: 1.5; margin-top: 4px; }
 @media (max-width: 900px) { .stat-grid { grid-template-columns: 1fr 1fr; } }
 </style>
